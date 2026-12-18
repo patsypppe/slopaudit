@@ -3,6 +3,13 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The Docker test backend now removes the container on timeout and disables Python bytecode
+  writes so root-owned cache directories do not prevent cleanup of the project copy.
+
 ## [1.0.0] - 2026-11-04
 
 First stable release, and the first on PyPI. **Renamed from `slopguard` to `slopaudit`**, because PyPI

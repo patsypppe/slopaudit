@@ -1,3 +1,5 @@
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,3 +82,29 @@ def test_oversized_project_is_refused(project, monkeypatch):
     (project / "big.txt").write_text("x" * 100)
     with pytest.raises(SandboxError, match="larger than"):
         run_tests(project, {"t/test_a.py": PASSING}, backend="local")
+
+
+@pytest.mark.skipif(not os.environ.get("SLOPAUDIT_TEST_IMAGE"), reason="needs a Docker image with pytest")
+def test_docker_isolation_and_timeout(project):
+    image = os.environ["SLOPAUDIT_TEST_IMAGE"]
+    code = (
+        "import socket\nfrom pathlib import Path\n\n"
+        "def test_isolated():\n"
+        "    assert [name for _, name in socket.if_nameindex()] == ['lo']\n"
+        "    Path('mod.py').write_text('changed')\n"
+    )
+    run = run_tests(project, {"test_copy.py": code}, backend="docker", image=image)
+    assert run.passed, run.output
+    assert (project / "mod.py").read_text() == "VALUE = 41\n"
+    assert not (project / "test_copy.py").exists()
+
+    def containers():
+        ids = subprocess.check_output(
+            ["docker", "ps", "-aq", "--filter", f"ancestor={image}"], text=True
+        )
+        return set(ids.split())
+
+    before = containers()
+    run = run_tests(project, {"test_sleep.py": HANGING}, backend="docker", image=image, timeout=5)
+    assert run.timed_out and not run.passed
+    assert not containers() - before

@@ -20,6 +20,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -139,9 +140,10 @@ def run_tests(
         env = {"PATH": os.environ.get("PATH", ""), "HOME": tmp, "PYTHONDONTWRITEBYTECODE": "1",
                "PYTHONPATH": os.pathsep.join([str(work / "src"), str(work)])}
         if chosen == "docker":
-            cmd = ["docker", "run", "--rm", "--network", "none", "--memory", "512m", "--cpus", "1",
+            container = f"slopaudit-{uuid.uuid4().hex}"
+            cmd = ["docker", "run", "--rm", "--name", container, "--network", "none", "--memory", "512m", "--cpus", "1",
                    "--pids-limit", "256", "-v", f"{work}:/work", "-w", "/work",
-                   "-e", "PYTHONPATH=/work/src:/work", image, "python", *pytest_args]
+                   "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "PYTHONPATH=/work/src:/work", image, "python", *pytest_args]
             run_env = None
         elif chosen == "unshare":
             cmd = ["unshare", "--net", "--map-root-user", sys.executable, *pytest_args]
@@ -158,8 +160,22 @@ def run_tests(
             output, _ = started.communicate(timeout=timeout)
             timed_out = False
         except subprocess.TimeoutExpired:
-            os.killpg(started.pid, signal.SIGKILL)
+            if chosen == "docker":
+                # Killing the client does not stop the daemon's container.
+                started.kill()
+            else:
+                os.killpg(started.pid, signal.SIGKILL)
             output, _ = started.communicate()
+            if chosen == "docker":
+                try:
+                    cleanup = subprocess.run(
+                        ["docker", "rm", "-f", container], capture_output=True, text=True, timeout=10
+                    )
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    output += f"\nCould not remove {container}: {exc}"
+                else:
+                    if cleanup.returncode:
+                        output += f"\nCould not remove {container}: {cleanup.stderr}"
             timed_out = True
         results: dict[str, str] = {}
         report_path = work / report

@@ -31,6 +31,25 @@ jobs:
       - name: Benchmark gate
         run: slopaudit bench --min-precision 0.85
 
+  docker-sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SLOPAUDIT_TEST_IMAGE: slopaudit-pytest:ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Build a pytest image without the project
+        run: |
+          docker build -t "$SLOPAUDIT_TEST_IMAGE" - <<'EOF'
+          FROM python:3.12-slim
+          RUN python -m pip install --no-cache-dir pytest==8.4.2
+          EOF
+      - run: python -m pytest -q tests/test_sandbox.py::test_docker_isolation_and_timeout
+
   package:
     runs-on: ubuntu-latest
     steps:
