@@ -171,4 +171,4 @@ def render_github(findings: list[Finding]) -> str:
         message = _escape_data(finding.message)
         lines.append(f"::{command} file={path},line={finding.line},title={title}::{message}")
     return "\n".join(lines)
-#
+
