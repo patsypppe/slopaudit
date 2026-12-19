@@ -1,4 +1,4 @@
-"""Output formats: terminal, JSON, Markdown and SARIF 2.1.0 and GitHub annotations."""
+"""Output formats: terminal, JSON, Markdown, SARIF 2.1.0 and GitHub annotations."""
 
 from __future__ import annotations
 
@@ -171,4 +171,4 @@ def render_github(findings: list[Finding]) -> str:
         message = _escape_data(finding.message)
         lines.append(f"::{command} file={path},line={finding.line},title={title}::{message}")
     return "\n".join(lines)
-"""Output formats: terminal, JSON, Markdown, SARIF 2.1.0 and GitHub
+#
