@@ -1,4 +1,4 @@
-"""Output formats: terminal, JSON, Markdown and SARIF 2.1.0."""
+"""Output formats: terminal, JSON, Markdown, SARIF 2.1.0 and GitHub annotations."""
 
 from __future__ import annotations
 
@@ -151,3 +151,24 @@ def to_sarif(findings: list[Finding], rules: list[Rule]) -> dict:
             }
         ],
     }
+
+
+def _escape_data(value: str) -> str:
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _escape_property(value: str) -> str:
+    return _escape_data(value).replace(":", "%3A").replace(",", "%2C")
+
+
+def render_github(findings: list[Finding]) -> str:
+    lines = []
+    for finding in findings:
+        level = SARIF_LEVEL[finding.severity]
+        command = "error" if level == "error" else "warning" if level == "warning" else "notice"
+        title = _escape_property(f"{finding.rule_id} {finding.severity.label}")
+        path = _escape_property(finding.path)
+        message = _escape_data(finding.message)
+        lines.append(f"::{command} file={path},line={finding.line},title={title}::{message}")
+    return "\n".join(lines)
+
