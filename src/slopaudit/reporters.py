@@ -153,7 +153,6 @@ def to_sarif(findings: list[Finding], rules: list[Rule]) -> dict:
     }
 
 
-
 def _escape_data(value: str) -> str:
     return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
@@ -172,4 +171,4 @@ def render_github(findings: list[Finding]) -> str:
         message = _escape_data(finding.message)
         lines.append(f"::{command} file={path},line={finding.line},title={title}::{message}")
     return "\n".join(lines)
-"""Output formats: terminal, JSON, Markdown, SARIF 2.1.0 and GitHub 
+"""Output formats: terminal, JSON, Markdown, SARIF 2.1.0 and GitHub
