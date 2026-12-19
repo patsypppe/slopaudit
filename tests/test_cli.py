@@ -204,3 +204,23 @@ def test_zero_files_is_not_reported_as_clean(tmp_path):
     result = invoke("scan", str(tmp_path), "--no-network")
     assert result.exit_code == 0
     assert "no supported files found" in result.stdout and "not a clean result" in result.stdout
+
+
+def test_github_format_escapes_properties_and_data():
+    from slopaudit.models import Finding, Severity
+    from slopaudit.reporters import render_github
+
+    finding = Finding(
+        rule_id="SG001",
+        severity=Severity.HIGH,
+        message="bad\n100%",
+        path="a,b:c%.py",
+        line=3,
+        end_line=3,
+        confidence=1.0,
+        explanation="x",
+        fix="y",
+    )
+    assert render_github([finding]) == (
+        "::error file=a%2Cb%3Ac%25.py,line=3,title=SG001 high::bad%0A100%25"
+    )
